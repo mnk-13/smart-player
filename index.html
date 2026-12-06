@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Умный плеер">
+<meta name="theme-color" content="#0e0f13">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Умный плеер</title>
+<style>
+  /* Layout: video pinned on top, controls right under it, fragment list scrolls below. Single dark theme, like a video app. */
+  :root{
+    --bg:#0e0f13; --panel:#181a21; --panel2:#20232c; --fg:#f2f3f5; --muted:#9aa1ae; --line:#2a2e38;
+    --accent:#4c8dff; --gold:#ffd36b; --warn:#e58a6b; color-scheme:dark;
+    --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--font)}
+  body{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .top{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
+  .vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;max-height:56vh}
+  #player,#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  #fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .9s ease;pointer-events:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #card{opacity:0;transition:opacity .4s ease}
+  #card small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:6px}
+  #cardText{font-size:19px;font-weight:600;line-height:1.3}
+  .panel{padding:10px max(14px, env(safe-area-inset-left,0px)) 12px max(14px, env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--bg)}
+  .meta{display:flex;align-items:center;gap:8px;min-width:0}
+  #chip{flex:0 0 auto;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(76,141,255,.18);color:#a9c7ff;font-variant-numeric:tabular-nums}
+  #ftitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+  .bar{height:3px;border-radius:3px;background:rgba(255,255,255,.12);margin:10px 0 8px;overflow:hidden}
+  #fill{height:100%;width:0;background:var(--accent);transition:width .25s linear}
+  .ctrl{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  button{font:inherit;color:var(--fg);background:transparent;border:0;cursor:pointer;touch-action:manipulation}
+  .ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+  .ib:active{background:rgba(255,255,255,.1)}
+  .ib svg{width:24px;height:24px}
+  #play{width:60px;height:60px;border-radius:50%;background:#fff;color:#14151a;display:grid;place-items:center}
+  #play svg{width:28px;height:28px}
+  #save{color:var(--gold);position:relative}
+  #saveCount{position:absolute;top:4px;right:2px;font-size:11px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+  .sw{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;color:var(--muted);font-size:14px}
+  .track{width:42px;height:26px;border-radius:999px;background:var(--accent);position:relative;transition:background .2s}
+  .knob{position:absolute;top:3px;left:19px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+  .sw[aria-checked="false"] .track{background:rgba(255,255,255,.22)}
+  .sw[aria-checked="false"] .knob{left:3px}
+  .row2{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+  .pillbtn{padding:8px 12px;border-radius:999px;background:var(--panel2);font-size:14px;color:var(--fg)}
+  .pillbtn:active{background:var(--line)}
+  main{padding:14px max(14px, env(safe-area-inset-left,0px)) 28px max(14px, env(safe-area-inset-right,0px))}
+  h1{font-size:18px;line-height:1.3;margin:0 0 4px;text-wrap:balance}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+  .sub a{color:var(--muted)}
+  .stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .stats span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+  .stats b{color:var(--accent)}
+  .chapter{background:var(--panel);border-radius:14px;padding:10px 6px 6px;margin-bottom:10px}
+  .chapter h2{font-size:15px;margin:2px 10px 2px}
+  .chmeta{font-size:12px;color:var(--muted);margin:0 10px 6px;font-variant-numeric:tabular-nums}
+  .frag{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:10px;border-radius:10px;font-size:15px}
+  .frag:active{background:var(--panel2)}
+  .frag.active{background:rgba(76,141,255,.2)}
+  .frag .t,.frag .d{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  details{margin:4px 10px 6px;font-size:13px;color:var(--muted)}
+  details p{margin:6px 0 0}
+  .notes{background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .notes h2{font-size:15px;margin:0 0 6px}
+  .notes li{font-size:14px;margin:4px 0}
+  .notes .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#2b2f3a;color:var(--fg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center;z-index:20}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .empty{padding:calc(40px + env(safe-area-inset-top,0px)) 20px 40px;max-width:560px;margin:0 auto}
+  .empty h1{font-size:24px;margin-bottom:8px}
+  .empty p{color:var(--muted)}
+  .lib a{display:block;background:var(--panel);border-radius:12px;padding:12px 14px;margin:8px 0;color:var(--fg);text-decoration:none}
+  .lib small{display:block;color:var(--muted)}
+  .fallback{display:none;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel2);font-size:14px;color:var(--muted)}
+  .fallback.show{display:block}
+  @media (prefers-reduced-motion: reduce){#fade,#card,#fill,#toast{transition:none}}
+  @media (min-width:900px){ .wrapwide{max-width:900px;margin:0 auto} }
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <div class="top wrapwide">
+    <div class="vid">
+      <div id="player"></div>
+      <div id="fade"><div id="card"><small id="cardSmall">Дальше</small><div id="cardText"></div></div></div>
+    </div>
+    <section class="panel">
+      <div class="meta"><span id="chip">1/1</span><span id="ftitle">Нажмите ▶, чтобы смотреть главное</span></div>
+      <div class="bar"><div id="fill"></div></div>
+      <div class="ctrl">
+        <button class="ib" id="prev" aria-label="Предыдущий фрагмент"></button>
+        <button class="ib" id="save" aria-label="Сохранить этот момент"><span id="saveCount"></span></button>
+        <button id="play" aria-label="Смотреть или пауза"></button>
+        <button class="ib" id="next" aria-label="Следующий фрагмент"></button>
+        <button class="ib" id="toList" aria-label="Список фрагментов"></button>
+      </div>
+      <div class="row2">
+        <button class="sw" id="smart" role="switch" aria-checked="true"><span class="track"><span class="knob"></span></span>Умный режим</button>
+        <button class="pillbtn" id="shareTop">Отправить закладки</button>
+      </div>
+      <div class="fallback" id="fallback">Видео не загрузилось. Проверьте VPN и обновите страницу. Фрагменты ниже открываются на YouTube с нужного места.</div>
+    </section>
+  </div>
+  <main class="wrapwide">
+    <h1 id="vtitle"></h1>
+    <div class="sub" id="vsub"></div>
+    <div class="stats" id="stats"></div>
+    <section class="notes" id="notes" hidden>
+      <h2>Мои закладки</h2>
+      <ul id="notesList"></ul>
+      <div class="acts"><button class="pillbtn" id="shareBtn">Отправить Claude для слайда</button><button class="pillbtn" id="clearBtn">Очистить</button></div>
+    </section>
+    <div id="list"></div>
+  </main>
+</div>
+
+<div class="empty" id="empty" hidden>
+  <h1>Умный плеер</h1>
+  <p>Откройте ссылку на сжатое видео, которую прислал Claude. Здесь появятся ролики, которые вы уже открывали.</p>
+  <div class="lib" id="lib"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const ICON = {
+  prev:"M6 6h2v12H6zM9.5 12l8.5 6V6z", next:"M16 6h2v12h-2zM6 18l8.5-6L6 6z",
+  play:"M8 5.5v13l10.5-6.5z", pause:"M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
+  list:"M4 6.5h16v2H4zm0 4.5h16v2H4zm0 4.5h16v2H4z",
+  save:"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1zm1 2v12.6l5-2.9 5 2.9V5z",
+  saved:"M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"
+};
+function icon(name){ const s=document.createElementNS(NS,"svg"); s.setAttribute("viewBox","0 0 24 24");
+  const p=document.createElementNS(NS,"path"); p.setAttribute("d",ICON[name]); p.setAttribute("fill","currentColor"); s.appendChild(p); return s; }
+function setIcon(btn,name){ const old=btn.querySelector("svg"); if(old) old.remove(); btn.prepend(icon(name)); }
+const fmt = s => { s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  return (h? h+":"+String(m).padStart(2,"0") : m)+":"+String(x).padStart(2,"0"); };
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+                set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+let toastT; function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2000); }
+
+// ---- data from the link: #d=<base64url JSON>
+function decode(){
+  const d = new URLSearchParams(location.hash.slice(1)).get("d");
+  if(!d) return window.SP_DEFAULT || null;
+  try{ const b=d.replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(b+"=".repeat((4-b.length%4)%4));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))); }catch(e){ return null; }
+}
+const DATA = decode();
+
+if(!DATA){
+  $("empty").hidden=false;
+  const lib=store.get("sp-lib",[]);
+  if(!lib.length) $("lib").innerHTML="";
+  lib.forEach(x=>{ const a=document.createElement("a"); a.href="#"+x.hash; a.addEventListener("click",()=>setTimeout(()=>location.reload(),50));
+    const b=document.createElement("b"); b.textContent=x.t; const s=document.createElement("small"); s.textContent=x.len+" вместо "+x.full;
+    a.append(b,s); $("lib").appendChild(a); });
+} else {
+  start();
+}
+
+function start(){
+  $("app").hidden=false;
+  const V=DATA.v, L=DATA.L;
+  const SEGS=[]; DATA.c.forEach((ch,ci)=>ch[1].forEach(f=>SEGS.push({s:f[0],e:f[1],title:f[2],ch:ci})));
+  const total=SEGS.reduce((a,g)=>a+g.e-g.s,0);
+  document.title = "Умный плеер · "+DATA.t;
+  $("vtitle").textContent=DATA.t;
+  $("vsub").innerHTML="";
+  $("vsub").append(document.createTextNode((DATA.a||"")+" · "));
+  const ol=document.createElement("a"); ol.href="https://www.youtube.com/watch?v="+V; ol.target="_blank"; ol.rel="noopener"; ol.textContent="оригинал на YouTube"; $("vsub").appendChild(ol);
+  [["Оригинал",fmt(L)],["Сжато",fmt(total)],["Фрагментов",SEGS.length]].forEach(([k,v])=>{ const s=document.createElement("span"); s.append(k+": "); const b=document.createElement("b"); b.textContent=v; s.appendChild(b); $("stats").appendChild(s); });
+  // remember in library
+  const lib=store.get("sp-lib",[]).filter(x=>x.v!==V); lib.unshift({v:V,t:DATA.t,hash:location.hash.slice(1),len:fmt(total),full:fmt(L)}); store.set("sp-lib",lib.slice(0,30));
+
+  // icons
+  setIcon($("prev"),"prev"); setIcon($("next"),"next"); setIcon($("play"),"play"); setIcon($("toList"),"list"); setIcon($("save"),"save");
+
+  // fragment list
+  const rows=[]; let idx=0;
+  DATA.c.forEach((ch)=>{
+    const sec=document.createElement("section"); sec.className="chapter";
+    const h=document.createElement("h2"); h.textContent=ch[0]; sec.appendChild(h);
+    const len=ch[1].reduce((a,f)=>a+f[1]-f[0],0); const m=document.createElement("div"); m.className="chmeta"; m.textContent=fmt(len)+" в сжатой версии"; sec.appendChild(m);
+    ch[1].forEach(f=>{ const i=idx++; const r=document.createElement("div"); r.className="frag"; r.setAttribute("role","button"); r.tabIndex=0;
+      const t=document.createElement("span"); t.className="t"; t.textContent=fmt(f[0]);
+      const n=document.createElement("span"); n.textContent=f[2];
+      const d=document.createElement("span"); d.className="d"; d.textContent=fmt(f[1]-f[0]);
+      r.append(t,n,d); r.addEventListener("click",()=>{ if(ready){ jump(i); window.scrollTo({top:0,behavior:"smooth"}); } else window.open("https://www.youtube.com/watch?v="+V+"&t="+f[0]+"s","_blank"); });
+      sec.appendChild(r); rows.push(r); });
+    if(ch[2]){ const det=document.createElement("details"); const su=document.createElement("summary"); su.textContent="Что пропущено"; const p=document.createElement("p"); p.textContent=ch[2]; det.append(su,p); sec.appendChild(det); }
+    $("list").appendChild(sec);
+  });
+
+  // bookmarks
+  const NKEY="sp-notes-"+V; let notes=store.get(NKEY,[]);
+  function renderNotes(){
+    $("saveCount").textContent=notes.length||"";
+    $("notes").hidden=!notes.length; $("notesList").innerHTML="";
+    notes.forEach(n=>{ const li=document.createElement("li"); li.textContent=fmt(n.t)+" — "+n.fragment; $("notesList").appendChild(li); });
+  }
+  renderNotes();
+  function notesText(){
+    return "Умный плеер — закладки\n"+DATA.t+"\nhttps://youtu.be/"+V+"\n\n"+notes.map(n=>"• "+fmt(n.t)+" — "+n.fragment).join("\n")+"\n\nСделай слайд по этим закладкам.";
+  }
+  async function shareNotes(){
+    if(!notes.length){ toast("Закладок пока нет — нажмите жёлтую кнопку во время просмотра"); return; }
+    const text=notesText();
+    if(navigator.share){ try{ await navigator.share({title:"Закладки из видео",text}); return; }catch(e){ if(e && e.name==="AbortError") return; } }
+    try{ await navigator.clipboard.writeText(text); toast("Скопировано — вставьте в чат с Claude"); }catch(e){ toast("Не удалось скопировать"); }
+  }
+  $("shareBtn").onclick=shareNotes; $("shareTop").onclick=shareNotes;
+  $("clearBtn").onclick=()=>{ notes=[]; store.set(NKEY,notes); renderNotes(); toast("Закладки удалены"); };
+  $("toList").onclick=()=>{ $("list").scrollIntoView({behavior:"smooth"}); };
+
+  // ---- player
+  const PAD_IN=0.8, FADE=0.9, CARD=1600;
+  let player, ready=false, cur=0, on=true, busy=false, lastSeek=0, token=0, started=false, baseVol=100;
+  const fade=$("fade"), card=$("card");
+  function showFallback(){ $("fallback").classList.add("show"); }
+  const loadTimer=setTimeout(()=>{ if(!ready) showFallback(); },15000);
+  window.onYouTubeIframeAPIReady=function(){
+    player=new YT.Player("player",{ videoId:V, playerVars:{ playsinline:1, rel:0, modestbranding:1, start:Math.max(0,Math.floor(SEGS[0].s-PAD_IN)) },
+      events:{ onReady:()=>{ ready=true; clearTimeout(loadTimer); setInterval(tick,200); paint(); }, onError:showFallback } });
+  };
+  const tag=document.createElement("script"); tag.src="https://www.youtube.com/iframe_api"; tag.onerror=showFallback; document.head.appendChild(tag);
+
+  const P={ time:()=>player.getCurrentTime(), seek:t=>player.seekTo(t,true), play:()=>player.playVideo(), pause:()=>player.pauseVideo(),
+            playing:()=>player.getPlayerState()===1, vol:()=>player.getVolume?player.getVolume():100, setVol:x=>{ try{ player.setVolume(x); }catch(e){} } };
+  function paint(){
+    rows.forEach((r,i)=>r.classList.toggle("active",on&&i===cur));
+    $("chip").textContent = on ? (cur+1)+"/"+SEGS.length : "полное";
+    $("ftitle").textContent = on ? SEGS[cur].title : "Без пропусков. Включите «Умный режим», чтобы вернуться";
+    $("smart").setAttribute("aria-checked",on);
+  }
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  async function ramp(to,ms,my){ const from=P.vol(), n=10; for(let k=1;k<=n;k++){ if(my!==token) return; P.setVol(Math.round(from+(to-from)*k/n)); await wait(ms/n); } }
+  async function transition(i,withCard){
+    const my=++token; busy=true; on=true; started=true;
+    const v=P.vol(); if(v>5) baseVol=v;
+    cur=i; paint();
+    fade.style.opacity="0.92"; await ramp(0,FADE*1000,my); if(my!==token) return;
+    P.pause(); lastSeek=Date.now(); P.seek(Math.max(0,SEGS[i].s-PAD_IN));
+    if(withCard){ $("cardSmall").textContent="Дальше"; $("cardText").textContent=SEGS[i].title; card.style.opacity="1"; }
+    await wait(withCard?CARD:250); if(my!==token) return;
+    card.style.opacity="0"; P.play(); lastSeek=Date.now();
+    fade.style.opacity="0"; await ramp(baseVol,FADE*1000,my);
+    if(my===token) busy=false;
+  }
+  const jump=i=>transition(Math.max(0,Math.min(SEGS.length-1,i)),false);
+  $("prev").onclick=()=>ready&&jump(cur-1);
+  $("next").onclick=()=>ready&&jump(cur+1);
+  $("play").onclick=()=>{ if(!ready){ showFallback(); return; }
+    if(!started){ started=true; lastSeek=Date.now(); P.seek(Math.max(0,SEGS[cur].s-PAD_IN)); P.play(); return; }
+    P.playing()?P.pause():P.play(); };
+  $("smart").onclick=()=>{ if(on){ on=false; paint(); } else if(ready){ const t=P.time(); let j=SEGS.findIndex(x=>x.e>t); if(j<0) j=0; transition(j,false); } };
+  $("save").onclick=()=>{
+    if(!ready) return;
+    const t=Math.round(P.time());
+    notes.push({t, fragment: on ? SEGS[cur].title : "полное видео"}); store.set(NKEY,notes); renderNotes();
+    setIcon($("save"),"saved"); setTimeout(()=>setIcon($("save"),"save"),1500);
+    toast("Момент "+fmt(t)+" сохранён");
+  };
+
+  let lastPlaying=null;
+  function tick(){
+    const playing=P.playing();
+    if(playing!==lastPlaying){ lastPlaying=playing; setIcon($("play"),playing?"pause":"play"); }
+    const t=P.time();
+    if(on){ const done=SEGS.slice(0,cur).reduce((a,g)=>a+g.e-g.s,0)+Math.max(0,Math.min(SEGS[cur].e-SEGS[cur].s,t-SEGS[cur].s)); $("fill").style.width=(done/total*100)+"%"; }
+    if(!on||busy||!playing||Date.now()-lastSeek<1500) return;
+    const g=SEGS[cur];
+    if(t>=g.s-PAD_IN-3 && t<g.e-FADE) return;
+    if(t>=g.e-FADE && t<=g.e+2){
+      if(cur<SEGS.length-1) transition(cur+1,true);
+      else { busy=true; fade.style.opacity="0.92"; ramp(0,FADE*1000,token).then(()=>{ P.pause(); $("cardSmall").textContent="Готово"; $("cardText").textContent="Сжатая версия просмотрена"; card.style.opacity="1";
+        setTimeout(()=>{ P.setVol(baseVol); fade.style.opacity="0"; card.style.opacity="0"; busy=false; },2500); }); }
+      return;
+    }
+    const j=SEGS.findIndex(x=>t>=x.s-PAD_IN-1 && t<x.e);
+    if(j>=0){ cur=j; paint(); } else { on=false; paint(); }
+  }
+  paint();
+}
+</script>
+</body>
+</html>
