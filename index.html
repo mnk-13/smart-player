@@ -122,6 +122,9 @@
   .cpy svg{width:16px;height:16px}
   .cpy:active{background:#323744}
   .cpy.done,.cpyall.done{color:#7fd8ae;border-color:rgba(79,194,140,.6)}
+  .cpy.cpy-all{width:38px;height:38px;border-radius:11px;color:#cfe0ff;background:rgba(76,141,255,.22);border:1px solid rgba(76,141,255,.55)}
+  .cpy.cpy-all svg{width:18px;height:18px}
+  .blkend{display:flex;justify-content:flex-end;margin-top:6px}
   .brand{display:flex;align-items:center;gap:8px}
   .brand svg{width:26px;height:26px;flex:0 0 auto}
   .empty .brand svg{width:34px;height:34px}
@@ -428,12 +431,13 @@ function start(){
       if(/чип|nvidia|технолог|процессор|нейросет/.test(t)) return "chip";
       if(/инвест|акци|баффет|портфел|рынок|фонд|дивиденд/.test(t)) return "chart";
       return "doc"; };
-    const cpyBtn=(k,label)=>'<button class="cpy" data-copy="'+k+'" aria-label="'+label+'" title="'+label+'">'+svg("copy")+'</button>';
-    html+='<div class="sumbar"><button class="cpyall" data-copy="all">'+svg("copy")+'Скопировать всю выжимку</button></div>';
-    if(S.m && S.m.length) html+='<section class="blk main"><h2><span class="ico">'+svg("bolt")+'</span>Главное за минуту'+cpyBtn("m","Скопировать «Главное за минуту»")+'</h2><ul>'+S.m.map(x=>"<li>"+inl(x)+"</li>").join("")+"</ul></section>";
+    const cpyBtn=(k,label,cls)=>'<button class="cpy'+(cls?" "+cls:"")+'" data-copy="'+k+'" aria-label="'+label+'" title="'+label+'">'+svg("copy")+'</button>';
+    const endCopy=(k,label)=>'<div class="blkend">'+cpyBtn(k,label)+'</div>';
+    if(S.m && S.m.length) html+='<section class="blk main"><h2><span class="ico">'+svg("bolt")+'</span>Главное за минуту'+cpyBtn("all","Скопировать всю выжимку","cpy-all")+'</h2><ul>'+S.m.map(x=>"<li>"+inl(x)+"</li>").join("")+"</ul>"+endCopy("m","Скопировать «Главное за минуту»")+"</section>";
     (S.b||[]).forEach((b,i)=>{
-      html+='<section class="blk"><h2><span class="ico">'+svg(pick(b[0],b[4]))+'</span>'+esc(b[0])+(b[1]!=null?' <button class="tc" data-t="'+b[1]+'">▶ '+fmt(b[1])+'</button>':'')+cpyBtn(i,"Скопировать блок «"+esc(b[0])+"»")+'</h2>'+md(b[2]);
+      html+='<section class="blk"><h2><span class="ico">'+svg(pick(b[0],b[4]))+'</span>'+esc(b[0])+(b[1]!=null?' <button class="tc" data-t="'+b[1]+'">▶ '+fmt(b[1])+'</button>':'')+'</h2>'+md(b[2]);
       if(b[3]) html+='<div class="cl"><span class="lbl">'+svg("spark")+'КОММЕНТАРИЙ CLAUDE</span>'+md(b[3])+'</div>';
+      html+=endCopy(i,"Скопировать блок «"+esc(b[0])+"»");
       html+="</section>";
     });
     html+='<div class="acts"><button class="pillbtn" id="shareSum">Поделиться выжимкой</button></div>';
