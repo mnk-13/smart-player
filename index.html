@@ -79,6 +79,32 @@
   .lib small{display:block;color:var(--muted)}
   .fallback{display:none;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel2);font-size:14px;color:var(--muted)}
   .fallback.show{display:block}
+  .appbar{display:flex;align-items:center;justify-content:space-between;padding:8px max(14px, env(safe-area-inset-left,0px)) 8px max(14px, env(safe-area-inset-right,0px))}
+  .appbar b{font-size:15px}
+  /* library sheet */
+  #sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  #sheet[hidden]{display:none!important}
+  .sheet-in{background:var(--panel);width:100%;max-width:640px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px max(16px, env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-right,0px))}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .sheet-head h2{margin:0;font-size:19px}
+  .addrow{display:flex;gap:8px;margin:6px 0 4px}
+  .addrow input{flex:1;min-width:0;font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .addrow input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .hint{font-size:12px;color:var(--muted);margin:0 0 12px}
+  .vitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--bg);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+  .vitem.cur{outline:1px solid var(--accent)}
+  .vitem .vt{font-size:15px;font-weight:600;line-height:1.3}
+  .vitem .vm{grid-column:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .vitem .st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .st.new{background:rgba(76,141,255,.18);color:#a9c7ff}
+  .st.go{background:rgba(255,211,107,.16);color:var(--gold)}
+  .st.done{background:rgba(79,194,140,.16);color:#7fd8ae}
+  .vbar{grid-column:1 / -1;height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+  .vbar i{display:block;height:100%;background:var(--accent)}
+  .vdel{grid-row:1 / span 2;grid-column:2;align-self:start;color:var(--muted);font-size:13px;padding:4px 6px}
+  .filters{display:flex;gap:6px;margin:4px 0 6px}
+  .filters button{font-size:13px;padding:6px 10px;border-radius:999px;background:var(--bg);color:var(--muted)}
+  .filters button[aria-pressed="true"]{background:var(--accent);color:#fff}
   @media (prefers-reduced-motion: reduce){#fade,#card,#fill,#toast{transition:none}}
   @media (min-width:900px){ .wrapwide{max-width:900px;margin:0 auto} }
 </style>
@@ -86,6 +112,7 @@
 <body>
 <div id="app" hidden>
   <div class="top wrapwide">
+    <div class="appbar"><b>Умный плеер</b><button class="pillbtn" id="libBtn">Мои видео</button></div>
     <div class="vid">
       <div id="player"></div>
       <div id="fade"><div id="card"><small id="cardSmall">Дальше</small><div id="cardText"></div></div></div>
@@ -122,9 +149,23 @@
 
 <div class="empty" id="empty" hidden>
   <h1>Умный плеер</h1>
-  <p>Откройте ссылку на сжатое видео, которую прислал Claude. Здесь появятся ролики, которые вы уже открывали.</p>
-  <div class="lib" id="lib"></div>
+  <p>Вставьте ссылку на сжатое видео, которую прислал Claude. Все ролики сохраняются здесь, на этом устройстве.</p>
+  <div id="libHome"></div>
 </div>
+
+<div id="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-label="Мои видео">
+    <div class="sheet-head"><h2>Мои видео</h2><button class="pillbtn" id="sheetClose">Закрыть</button></div>
+    <div id="libSheet"></div>
+  </div>
+</div>
+
+<template id="libTpl">
+  <div class="addrow"><input type="url" inputmode="url" placeholder="Вставьте ссылку от Claude" aria-label="Ссылка от Claude"><button class="pillbtn" data-add>Добавить</button></div>
+  <p class="hint">Ссылка вида mnk-13.github.io/smart-player/#d=…</p>
+  <div class="filters"><button data-f="all" aria-pressed="true">Все</button><button data-f="new">Новые</button><button data-f="go">Начатые</button><button data-f="done">Просмотренные</button></div>
+  <div data-items></div>
+</template>
 
 <div id="toast"></div>
 
@@ -155,14 +196,58 @@ function decode(){
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))); }catch(e){ return null; }
 }
 const DATA = decode();
+window.addEventListener("hashchange",()=>location.reload());
+
+// ---- library (stored on this device)
+const LIBKEY="sp-lib";
+const getLib=()=>store.get(LIBKEY,[]);
+const setLib=l=>store.set(LIBKEY,l);
+function decodeHash(h){ const d=new URLSearchParams(h.replace(/^#/,"")).get("d"); if(!d) return null;
+  try{ const b=d.replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(b+"=".repeat((4-b.length%4)%4));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))); }catch(e){ return null; } }
+function entryFrom(data,hash){ const segs=[]; data.c.forEach(ch=>ch[1].forEach(f=>segs.push(f)));
+  const total=segs.reduce((a,f)=>a+f[1]-f[0],0);
+  return { v:data.v, t:data.t, a:data.a||"", hash:hash.replace(/^#/,""), len:fmt(total), full:fmt(data.L), added:Date.now(), progress:0, done:false, lastIdx:0 }; }
+function upsert(e){ const l=getLib(); const old=l.find(x=>x.v===e.v);
+  if(old){ old.hash=e.hash; old.t=e.t; old.len=e.len; old.full=e.full; setLib([old,...l.filter(x=>x.v!==e.v)]); return old; }
+  setLib([e,...l]); return e; }
+function status(x){ return x.done ? ["done","Просмотрено"] : (x.progress>0.02 ? ["go","Начато "+Math.round(x.progress*100)+"%"] : ["new","Новое"]); }
+function renderLib(target){
+  target.replaceChildren($("libTpl").content.cloneNode(true));
+  const input=target.querySelector("input"), list=target.querySelector("[data-items]");
+  let filter="all";
+  const add=()=>{ const raw=input.value.trim(); const i=raw.indexOf("#"); if(i<0){ toast("В ссылке нет данных видео — скопируйте её целиком"); return; }
+    const h=raw.slice(i); const data=decodeHash(h); if(!data){ toast("Не получилось прочитать ссылку"); return; }
+    upsert(entryFrom(data,h)); location.hash=h; };
+  target.querySelector("[data-add]").onclick=add;
+  input.addEventListener("keydown",e=>{ if(e.key==="Enter") add(); });
+  target.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ filter=b.dataset.f; target.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b)); draw(); });
+  function draw(){
+    list.replaceChildren();
+    const items=getLib().filter(x=>filter==="all"||status(x)[0]===filter);
+    if(!items.length){ const p=document.createElement("p"); p.className="hint"; p.textContent= filter==="all" ? "Пока пусто. Вставьте первую ссылку от Claude." : "Здесь пока ничего нет."; list.appendChild(p); return; }
+    items.forEach(x=>{
+      const it=document.createElement("div"); it.className="vitem"+(DATA&&DATA.v===x.v?" cur":"");
+      const t=document.createElement("div"); t.className="vt"; t.textContent=x.t;
+      const [cls,label]=status(x); const st=document.createElement("span"); st.className="st "+cls; st.textContent=label;
+      const m=document.createElement("div"); m.className="vm"; m.textContent=x.len+" вместо "+x.full+" · "+new Date(x.added).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+      const bar=document.createElement("div"); bar.className="vbar"; const bi=document.createElement("i"); bi.style.width=(x.done?100:Math.round(x.progress*100))+"%"; bar.appendChild(bi);
+      const del=document.createElement("button"); del.className="vdel"; del.textContent="Удалить"; del.setAttribute("aria-label","Удалить «"+x.t+"» из списка");
+      del.onclick=ev=>{ ev.stopPropagation(); setLib(getLib().filter(y=>y.v!==x.v)); draw(); toast("Удалено из списка"); };
+      const right=document.createElement("div"); right.style.cssText="grid-column:2;grid-row:1;display:flex;gap:6px;align-items:center"; right.append(st,del);
+      it.append(t,right,m,bar);
+      it.onclick=()=>{ if(DATA&&DATA.v===x.v){ $("sheet").hidden=true; return; } location.hash=x.hash; };
+      list.appendChild(it);
+    });
+  }
+  draw();
+}
+$("sheetClose").onclick=()=>$("sheet").hidden=true;
+$("sheet").addEventListener("click",e=>{ if(e.target.id==="sheet") $("sheet").hidden=true; });
 
 if(!DATA){
   $("empty").hidden=false;
-  const lib=store.get("sp-lib",[]);
-  if(!lib.length) $("lib").innerHTML="";
-  lib.forEach(x=>{ const a=document.createElement("a"); a.href="#"+x.hash; a.addEventListener("click",()=>setTimeout(()=>location.reload(),50));
-    const b=document.createElement("b"); b.textContent=x.t; const s=document.createElement("small"); s.textContent=x.len+" вместо "+x.full;
-    a.append(b,s); $("lib").appendChild(a); });
+  renderLib($("libHome"));
 } else {
   start();
 }
@@ -178,8 +263,12 @@ function start(){
   $("vsub").append(document.createTextNode((DATA.a||"")+" · "));
   const ol=document.createElement("a"); ol.href="https://www.youtube.com/watch?v="+V; ol.target="_blank"; ol.rel="noopener"; ol.textContent="оригинал на YouTube"; $("vsub").appendChild(ol);
   [["Оригинал",fmt(L)],["Сжато",fmt(total)],["Фрагментов",SEGS.length]].forEach(([k,v])=>{ const s=document.createElement("span"); s.append(k+": "); const b=document.createElement("b"); b.textContent=v; s.appendChild(b); $("stats").appendChild(s); });
-  // remember in library
-  const lib=store.get("sp-lib",[]).filter(x=>x.v!==V); lib.unshift({v:V,t:DATA.t,hash:location.hash.slice(1),len:fmt(total),full:fmt(L)}); store.set("sp-lib",lib.slice(0,30));
+  // remember in library and restore progress
+  const me = location.hash ? upsert(entryFrom(DATA,location.hash)) : null;
+  $("libBtn").onclick=()=>{ renderLib($("libSheet")); $("sheet").hidden=false; };
+  let saveT=0;
+  function saveProgress(idx,frac,done){ if(!me) return; const l=getLib(); const x=l.find(y=>y.v===V); if(!x) return;
+    x.lastIdx=idx; x.progress=Math.max(x.done?1:0, frac); if(done) x.done=true; setLib(l); }
 
   // icons
   setIcon($("prev"),"prev"); setIcon($("next"),"next"); setIcon($("play"),"play"); setIcon($("toList"),"list"); setIcon($("save"),"save");
@@ -225,10 +314,11 @@ function start(){
   const PAD_IN=0.8, FADE=0.9, CARD=1600;
   let player, ready=false, cur=0, on=true, busy=false, lastSeek=0, token=0, started=false, baseVol=100;
   const fade=$("fade"), card=$("card");
+  if(me && !me.done && me.lastIdx>0 && me.lastIdx<SEGS.length){ cur=me.lastIdx; setTimeout(()=>toast("Продолжим с фрагмента "+(cur+1)+" из "+SEGS.length),600); }
   function showFallback(){ $("fallback").classList.add("show"); }
   const loadTimer=setTimeout(()=>{ if(!ready) showFallback(); },15000);
   window.onYouTubeIframeAPIReady=function(){
-    player=new YT.Player("player",{ videoId:V, playerVars:{ playsinline:1, rel:0, modestbranding:1, start:Math.max(0,Math.floor(SEGS[0].s-PAD_IN)) },
+    player=new YT.Player("player",{ videoId:V, playerVars:{ playsinline:1, rel:0, modestbranding:1, start:Math.max(0,Math.floor(SEGS[cur].s-PAD_IN)) },
       events:{ onReady:()=>{ ready=true; clearTimeout(loadTimer); setInterval(tick,200); paint(); }, onError:showFallback } });
   };
   const tag=document.createElement("script"); tag.src="https://www.youtube.com/iframe_api"; tag.onerror=showFallback; document.head.appendChild(tag);
@@ -275,13 +365,14 @@ function start(){
     const playing=P.playing();
     if(playing!==lastPlaying){ lastPlaying=playing; setIcon($("play"),playing?"pause":"play"); }
     const t=P.time();
-    if(on){ const done=SEGS.slice(0,cur).reduce((a,g)=>a+g.e-g.s,0)+Math.max(0,Math.min(SEGS[cur].e-SEGS[cur].s,t-SEGS[cur].s)); $("fill").style.width=(done/total*100)+"%"; }
+    if(on){ const done=SEGS.slice(0,cur).reduce((a,g)=>a+g.e-g.s,0)+Math.max(0,Math.min(SEGS[cur].e-SEGS[cur].s,t-SEGS[cur].s)); $("fill").style.width=(done/total*100)+"%";
+      if(playing && Date.now()-saveT>4000){ saveT=Date.now(); saveProgress(cur, done/total, false); } }
     if(!on||busy||!playing||Date.now()-lastSeek<1500) return;
     const g=SEGS[cur];
     if(t>=g.s-PAD_IN-3 && t<g.e-FADE) return;
     if(t>=g.e-FADE && t<=g.e+2){
       if(cur<SEGS.length-1) transition(cur+1,true);
-      else { busy=true; fade.style.opacity="0.92"; ramp(0,FADE*1000,token).then(()=>{ P.pause(); $("cardSmall").textContent="Готово"; $("cardText").textContent="Сжатая версия просмотрена"; card.style.opacity="1";
+      else { busy=true; saveProgress(cur,1,true); fade.style.opacity="0.92"; ramp(0,FADE*1000,token).then(()=>{ P.pause(); $("cardSmall").textContent="Готово"; $("cardText").textContent="Сжатая версия просмотрена"; card.style.opacity="1";
         setTimeout(()=>{ P.setVol(baseVol); fade.style.opacity="0"; card.style.opacity="0"; busy=false; },2500); }); }
       return;
     }
