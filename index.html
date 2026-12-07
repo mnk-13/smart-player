@@ -18,6 +18,7 @@
     --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
   html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--font)}
   body{padding-bottom:env(safe-area-inset-bottom,0px)}
   .top{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
@@ -69,6 +70,26 @@
   .notes{background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:10px}
   .notes h2{font-size:15px;margin:0 0 6px}
   .notes li{font-size:14px;margin:4px 0}
+  .notes ul{list-style:none;padding:0;margin:0}
+  .nitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+  .nitem:first-child{border-top:0}
+  .nitem .nh{font-size:14px;cursor:pointer}
+  .nitem .nh b{color:var(--gold);font-variant-numeric:tabular-nums;margin-right:6px}
+  .nitem .nc{grid-column:1;font-size:14px;color:#d6d9df;cursor:pointer;white-space:pre-wrap}
+  .nitem .nc.nc-empty{color:var(--muted);font-style:italic}
+  .nitem .nx{grid-row:1 / span 2;grid-column:2;color:var(--muted);font-size:13px;padding:4px 6px}
+  .frag{grid-template-columns:46px minmax(0,1fr) auto 36px !important}
+  .fl{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);align-self:center}
+  .fl svg{width:20px;height:20px}
+  .fl.on{color:var(--gold)}
+  .fl:active{background:rgba(255,255,255,.08)}
+  .fcm{grid-column:2 / span 3;font-size:13px;color:var(--gold);opacity:.9;white-space:pre-wrap;cursor:pointer}
+  #save.on{color:var(--gold)}
+  .notesheet textarea{width:100%;min-height:110px;resize:vertical;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 12px}
+  .notesheet textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .notesheet .nmeta{color:var(--muted);font-size:14px;margin:0 0 8px}
+  .notesheet .stack{display:grid;gap:8px}
+  .btn-danger{background:transparent;color:var(--warn);border:1px solid rgba(229,138,107,.45)}
   .notes .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#2b2f3a;color:var(--fg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center;z-index:20}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -81,9 +102,46 @@
   .fallback.show{display:block}
   .appbar{display:flex;align-items:center;justify-content:space-between;padding:8px max(14px, env(safe-area-inset-left,0px)) 8px max(14px, env(safe-area-inset-right,0px))}
   .appbar b{font-size:15px}
+  .appbtns{display:flex;gap:8px}
+  /* tabs + summary */
+  .tabs{display:flex;gap:4px;background:var(--panel);border-radius:12px;padding:4px;margin:0 0 12px}
+  .tabs button{flex:1;padding:9px 10px;border-radius:9px;font-size:15px;font-weight:600;color:var(--muted)}
+  .tabs button[aria-selected="true"]{background:var(--panel2);color:var(--fg)}
+  #notesCount{margin-left:5px;font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+  .notes .hint{margin:4px 0}
+  .sum{display:grid;gap:12px}
+  .sum .blk{background:var(--panel);border-radius:14px;padding:14px 16px}
+  .sum h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-wrap:balance}
+  .sum .tc{font-size:12px;font-weight:600;color:#a9c7ff;background:rgba(76,141,255,.16);padding:3px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+  .sum p{margin:0 0 10px;color:#d6d9df;font-size:15px;line-height:1.55}
+  .sum ul{margin:0 0 10px;padding-left:20px;color:#d6d9df;font-size:15px;line-height:1.5}
+  .sum li{margin:4px 0}
+  .sum strong{color:var(--fg)}
+  .sum .main{background:linear-gradient(180deg, rgba(76,141,255,.14), rgba(76,141,255,.04));border:1px solid rgba(76,141,255,.25)}
+  .sum .main h2{color:#cfe0ff}
+  .sum .tbl{overflow-x:auto;margin:0 0 10px}
+  .sum table{border-collapse:collapse;width:100%;font-size:14px}
+  .sum td,.sum th{padding:8px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top;color:#d6d9df}
+  .sum th{color:var(--muted);font-weight:600;font-size:12px;border-top:0}
+  .sum td:first-child{color:var(--gold);font-weight:700;width:24px}
+  .sum .cl{background:rgba(255,211,107,.07);border:1px solid rgba(255,211,107,.22);border-radius:12px;padding:12px 14px;margin-top:6px}
+  .sum .cl .lbl{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold);margin-bottom:6px}
+  .sum .cl p,.sum .cl li{font-size:14.5px}
+  .sum .cl p:last-child,.sum .cl ul:last-child{margin-bottom:0}
+  .sum .acts{display:flex;justify-content:flex-end}
+  .btn{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:9px 14px;border-radius:999px;line-height:1}
+  .btn svg{width:16px;height:16px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:active{background:#3a78e8}
+  .btn-secondary{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
+  .btn-secondary:active{background:var(--line)}
+  .btn-wide{width:100%;justify-content:center;padding:13px 16px;font-size:15px}
+  .addsheet p{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .addsheet .addrow{margin-bottom:10px}
+  .addsheet .stack{display:grid;gap:8px}
   /* library sheet */
-  #sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-  #sheet[hidden]{display:none!important}
+  .sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none!important}
   .sheet-in{background:var(--panel);width:100%;max-width:640px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px max(16px, env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-right,0px))}
   .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   .sheet-head h2{margin:0;font-size:19px}
@@ -112,7 +170,7 @@
 <body>
 <div id="app" hidden>
   <div class="top wrapwide">
-    <div class="appbar"><b>Умный плеер</b><button class="pillbtn" id="libBtn">Мои видео</button></div>
+    <div class="appbar"><b>Умный плеер</b><div class="appbtns"><button class="btn btn-primary" data-open-add>+ Добавить</button><button class="btn btn-secondary" data-open-lib>Мои видео</button></div></div>
     <div class="vid">
       <div id="player"></div>
       <div id="fade"><div id="card"><small id="cardSmall">Дальше</small><div id="cardText"></div></div></div>
@@ -138,22 +196,53 @@
     <h1 id="vtitle"></h1>
     <div class="sub" id="vsub"></div>
     <div class="stats" id="stats"></div>
+    <div class="tabs" id="tabs" role="tablist" hidden>
+      <button role="tab" data-tab="sum" aria-selected="true">Выжимка</button>
+      <button role="tab" data-tab="frag" aria-selected="false">Фрагменты</button>
+      <button role="tab" data-tab="notes" aria-selected="false">Закладки<span id="notesCount"></span></button>
+    </div>
+    <div id="sum" class="sum" hidden></div>
+    <div id="list" hidden></div>
     <section class="notes" id="notes" hidden>
-      <h2>Мои закладки</h2>
+      <p class="hint" id="notesEmpty">Пока нет закладок. Нажмите флажок на панели во время просмотра или в строке фрагмента.</p>
       <ul id="notesList"></ul>
-      <div class="acts"><button class="pillbtn" id="shareBtn">Отправить Claude для слайда</button><button class="pillbtn" id="clearBtn">Очистить</button></div>
+      <div class="acts" id="notesActs"><button class="pillbtn" id="shareBtn">Отправить Claude для слайда</button><button class="pillbtn" id="clearBtn">Очистить</button></div>
     </section>
-    <div id="list"></div>
   </main>
 </div>
 
 <div class="empty" id="empty" hidden>
   <h1>Умный плеер</h1>
-  <p>Вставьте ссылку на сжатое видео, которую прислал Claude. Все ролики сохраняются здесь, на этом устройстве.</p>
+  <p>Ваши сжатые видео. Новое видео добавляется по ссылке, которую прислал Claude.</p>
+  <div class="appbtns" style="margin:0 0 16px"><button class="btn btn-primary" data-open-add>+ Добавить видео</button></div>
   <div id="libHome"></div>
 </div>
 
-<div id="sheet" hidden>
+<div id="addSheet" class="sheet" hidden>
+  <div class="sheet-in addsheet" role="dialog" aria-label="Добавить видео">
+    <div class="sheet-head"><h2>Добавить видео</h2><button class="pillbtn" data-close>Закрыть</button></div>
+    <p>Вставьте ссылку на сжатую версию, которую прислал Claude. Она начинается с mnk-13.github.io/smart-player/#d=…</p>
+    <div class="addrow"><input id="addInput" type="url" inputmode="url" placeholder="Ссылка от Claude" aria-label="Ссылка от Claude"></div>
+    <div class="stack">
+      <button class="btn btn-primary btn-wide" id="addGo">Добавить</button>
+      <button class="btn btn-secondary btn-wide" id="addPaste">Вставить из буфера и добавить</button>
+    </div>
+  </div>
+</div>
+
+<div id="noteSheet" class="sheet" hidden>
+  <div class="sheet-in notesheet" role="dialog" aria-label="Закладка">
+    <div class="sheet-head"><h2>Закладка</h2><button class="pillbtn" id="noteClose">Готово</button></div>
+    <p class="nmeta" id="noteMeta"></p>
+    <textarea id="noteText" placeholder="Ваш комментарий: что важно, зачем сохранили (необязательно)" aria-label="Комментарий к закладке"></textarea>
+    <div class="stack">
+      <button class="btn btn-primary btn-wide" id="noteSave">Сохранить</button>
+      <button class="btn btn-danger btn-wide" id="noteDel">Снять закладку</button>
+    </div>
+  </div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
   <div class="sheet-in" role="dialog" aria-label="Мои видео">
     <div class="sheet-head"><h2>Мои видео</h2><button class="pillbtn" id="sheetClose">Закрыть</button></div>
     <div id="libSheet"></div>
@@ -161,8 +250,6 @@
 </div>
 
 <template id="libTpl">
-  <div class="addrow"><input type="url" inputmode="url" placeholder="Вставьте ссылку от Claude" aria-label="Ссылка от Claude"><button class="pillbtn" data-add>Добавить</button></div>
-  <p class="hint">Ссылка вида mnk-13.github.io/smart-player/#d=…</p>
   <div class="filters"><button data-f="all" aria-pressed="true">Все</button><button data-f="new">Новые</button><button data-f="go">Начатые</button><button data-f="done">Просмотренные</button></div>
   <div data-items></div>
 </template>
@@ -188,23 +275,36 @@ const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.pa
                 set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 let toastT; function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2000); }
 
-// ---- data from the link: #d=<base64url JSON>
-function decode(){
-  const d = new URLSearchParams(location.hash.slice(1)).get("d");
-  if(!d) return window.SP_DEFAULT || null;
-  try{ const b=d.replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(b+"=".repeat((4-b.length%4)%4));
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))); }catch(e){ return null; }
-}
-const DATA = decode();
+// ---- data from the link: #d=<base64url JSON> or #z=<base64url deflate-raw JSON>
+let DATA = null;
 window.addEventListener("hashchange",()=>location.reload());
+const b64bytes = s => { const b=s.replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(b+"=".repeat((4-b.length%4)%4)); return Uint8Array.from(bin,c=>c.charCodeAt(0)); };
+async function decodeHash(h){
+  const p=new URLSearchParams((h||"").replace(/^#/,""));
+  try{
+    if(p.get("z")){ const stream=new Blob([b64bytes(p.get("z"))]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return JSON.parse(await new Response(stream).text()); }
+    if(p.get("d")) return JSON.parse(new TextDecoder().decode(b64bytes(p.get("d"))));
+  }catch(e){}
+  return null;
+}
+// tiny safe markup: paragraphs, "- " lists, "|" tables, **bold**
+function esc(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function inl(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"); }
+function md(text){
+  return (text||"").split(/\n\s*\n/).map(b=>{
+    const lines=b.split("\n").filter(Boolean);
+    if(lines.every(l=>l.startsWith("- "))) return "<ul>"+lines.map(l=>"<li>"+inl(l.slice(2))+"</li>").join("")+"</ul>";
+    if(lines.every(l=>l.startsWith("|"))){ const rows=lines.map(l=>l.replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));
+      return '<div class="tbl"><table><tr>'+rows[0].map(c=>"<th>"+inl(c)+"</th>").join("")+"</tr>"+rows.slice(1).map(r=>"<tr>"+r.map(c=>"<td>"+inl(c)+"</td>").join("")+"</tr>").join("")+"</table></div>"; }
+    return "<p>"+lines.map(inl).join("<br>")+"</p>";
+  }).join("");
+}
 
 // ---- library (stored on this device)
 const LIBKEY="sp-lib";
 const getLib=()=>store.get(LIBKEY,[]);
 const setLib=l=>store.set(LIBKEY,l);
-function decodeHash(h){ const d=new URLSearchParams(h.replace(/^#/,"")).get("d"); if(!d) return null;
-  try{ const b=d.replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(b+"=".repeat((4-b.length%4)%4));
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))); }catch(e){ return null; } }
 function entryFrom(data,hash){ const segs=[]; data.c.forEach(ch=>ch[1].forEach(f=>segs.push(f)));
   const total=segs.reduce((a,f)=>a+f[1]-f[0],0);
   return { v:data.v, t:data.t, a:data.a||"", hash:hash.replace(/^#/,""), len:fmt(total), full:fmt(data.L), added:Date.now(), progress:0, done:false, lastIdx:0 }; }
@@ -214,18 +314,13 @@ function upsert(e){ const l=getLib(); const old=l.find(x=>x.v===e.v);
 function status(x){ return x.done ? ["done","Просмотрено"] : (x.progress>0.02 ? ["go","Начато "+Math.round(x.progress*100)+"%"] : ["new","Новое"]); }
 function renderLib(target){
   target.replaceChildren($("libTpl").content.cloneNode(true));
-  const input=target.querySelector("input"), list=target.querySelector("[data-items]");
+  const list=target.querySelector("[data-items]");
   let filter="all";
-  const add=()=>{ const raw=input.value.trim(); const i=raw.indexOf("#"); if(i<0){ toast("В ссылке нет данных видео — скопируйте её целиком"); return; }
-    const h=raw.slice(i); const data=decodeHash(h); if(!data){ toast("Не получилось прочитать ссылку"); return; }
-    upsert(entryFrom(data,h)); location.hash=h; };
-  target.querySelector("[data-add]").onclick=add;
-  input.addEventListener("keydown",e=>{ if(e.key==="Enter") add(); });
   target.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ filter=b.dataset.f; target.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b)); draw(); });
   function draw(){
     list.replaceChildren();
     const items=getLib().filter(x=>filter==="all"||status(x)[0]===filter);
-    if(!items.length){ const p=document.createElement("p"); p.className="hint"; p.textContent= filter==="all" ? "Пока пусто. Вставьте первую ссылку от Claude." : "Здесь пока ничего нет."; list.appendChild(p); return; }
+    if(!items.length){ const p=document.createElement("p"); p.className="hint"; p.textContent= filter==="all" ? "Пока пусто. Нажмите «Добавить» и вставьте ссылку от Claude." : "Здесь пока ничего нет."; list.appendChild(p); return; }
     items.forEach(x=>{
       const it=document.createElement("div"); it.className="vitem"+(DATA&&DATA.v===x.v?" cur":"");
       const t=document.createElement("div"); t.className="vt"; t.textContent=x.t;
@@ -244,13 +339,26 @@ function renderLib(target){
 }
 $("sheetClose").onclick=()=>$("sheet").hidden=true;
 $("sheet").addEventListener("click",e=>{ if(e.target.id==="sheet") $("sheet").hidden=true; });
-
-if(!DATA){
-  $("empty").hidden=false;
-  renderLib($("libHome"));
-} else {
-  start();
+// add-video sheet
+async function addFrom(raw){
+  raw=(raw||"").trim(); const i=raw.indexOf("#");
+  if(i<0){ toast(raw.includes("youtu") ? "Это ссылка на YouTube. Сначала отправьте её Claude — он пришлёт ссылку на сжатую версию" : "В ссылке нет данных видео — скопируйте её целиком"); return false; }
+  const h=raw.slice(i); const data=await decodeHash(h); if(!data){ toast("Не получилось прочитать ссылку"); return false; }
+  upsert(entryFrom(data,h)); $("addSheet").hidden=true; toast("Добавлено: "+data.t.slice(0,40));
+  if(location.hash===h) location.reload(); else location.hash=h; return true;
 }
+$("addGo").onclick=()=>addFrom($("addInput").value);
+$("addInput").addEventListener("keydown",e=>{ if(e.key==="Enter") addFrom($("addInput").value); });
+$("addPaste").onclick=async()=>{ try{ const t=await navigator.clipboard.readText(); $("addInput").value=t; addFrom(t); }catch(e){ toast("Нет доступа к буферу — вставьте ссылку в поле вручную"); $("addInput").focus(); } };
+$("addSheet").addEventListener("click",e=>{ if(e.target.id==="addSheet") $("addSheet").hidden=true; });
+$("addSheet").querySelector("[data-close]").onclick=()=>$("addSheet").hidden=true;
+document.querySelectorAll("[data-open-add]").forEach(b=>b.onclick=()=>{ $("addInput").value=""; $("addSheet").hidden=false; setTimeout(()=>$("addInput").focus(),50); });
+
+(async()=>{
+  DATA = (await decodeHash(location.hash)) || window.SP_DEFAULT || null;
+  if(!DATA){ $("empty").hidden=false; renderLib($("libHome")); }
+  else start();
+})();
 
 function start(){
   $("app").hidden=false;
@@ -265,7 +373,40 @@ function start(){
   [["Оригинал",fmt(L)],["Сжато",fmt(total)],["Фрагментов",SEGS.length]].forEach(([k,v])=>{ const s=document.createElement("span"); s.append(k+": "); const b=document.createElement("b"); b.textContent=v; s.appendChild(b); $("stats").appendChild(s); });
   // remember in library and restore progress
   const me = location.hash ? upsert(entryFrom(DATA,location.hash)) : null;
-  $("libBtn").onclick=()=>{ renderLib($("libSheet")); $("sheet").hidden=false; };
+  document.querySelectorAll("[data-open-lib]").forEach(b=>b.onclick=()=>{ renderLib($("libSheet")); $("sheet").hidden=false; });
+  // tabs: summary / fragments / bookmarks
+  const PANES={ sum:$("sum"), frag:$("list"), notes:$("notes") };
+  function setTab(tab){
+    if(!PANES[tab] || (tab==="sum" && !DATA.s)) tab="frag";
+    $("tabs").querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+    Object.entries(PANES).forEach(([k,el])=>el.hidden=k!==tab); store.set("sp-tab",tab);
+  }
+  $("tabs").hidden=false;
+  if(!DATA.s) $("tabs").querySelector('[data-tab="sum"]').hidden=true;
+  $("tabs").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+  $("toList").onclick=()=>{ setTab("frag"); $("tabs").scrollIntoView({behavior:"smooth"}); };
+  // summary content
+  if(DATA.s){
+    const S=DATA.s, box=$("sum");
+    let html="";
+    if(S.m && S.m.length) html+='<section class="blk main"><h2>Главное за минуту</h2><ul>'+S.m.map(x=>"<li>"+inl(x)+"</li>").join("")+"</ul></section>";
+    (S.b||[]).forEach((b,i)=>{
+      html+='<section class="blk"><h2>'+esc(b[0])+(b[1]!=null?' <button class="tc" data-t="'+b[1]+'">▶ '+fmt(b[1])+'</button>':'')+'</h2>'+md(b[2]);
+      if(b[3]) html+='<div class="cl"><span class="lbl">КОММЕНТАРИЙ CLAUDE</span>'+md(b[3])+'</div>';
+      html+="</section>";
+    });
+    html+='<div class="acts"><button class="pillbtn" id="shareSum">Поделиться выжимкой</button></div>';
+    box.innerHTML=html;
+    box.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ const t=+b.dataset.t; let j=SEGS.findIndex(x=>x.e>t); if(j<0) j=0; if(ready){ jump(j); window.scrollTo({top:0,behavior:"smooth"}); } });
+    const plain=()=>{ const strip=s=>(s||"").replace(/\*\*/g,"");
+      let t=DATA.t+"\nhttps://youtu.be/"+V+"\n\nГЛАВНОЕ\n"+(S.m||[]).map(x=>"• "+strip(x)).join("\n");
+      (S.b||[]).forEach(b=>{ t+="\n\n"+b[0].toUpperCase()+(b[1]!=null?" ("+fmt(b[1])+")":"")+"\n"+strip(b[2]); if(b[3]) t+="\n\nКомментарий Claude:\n"+strip(b[3]); });
+      return t; };
+    $("shareSum").onclick=async()=>{ const text=plain();
+      if(navigator.share){ try{ await navigator.share({title:"Выжимка: "+DATA.t,text}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+      try{ await navigator.clipboard.writeText(text); toast("Выжимка скопирована"); }catch(e){ toast("Не удалось скопировать"); } };
+  }
+  setTab(store.get("sp-tab","sum"));
   let saveT=0;
   function saveProgress(idx,frac,done){ if(!me) return; const l=getLib(); const x=l.find(y=>y.v===V); if(!x) return;
     x.lastIdx=idx; x.progress=Math.max(x.done?1:0, frac); if(done) x.done=true; setLib(l); }
@@ -283,22 +424,62 @@ function start(){
       const t=document.createElement("span"); t.className="t"; t.textContent=fmt(f[0]);
       const n=document.createElement("span"); n.textContent=f[2];
       const d=document.createElement("span"); d.className="d"; d.textContent=fmt(f[1]-f[0]);
-      r.append(t,n,d); r.addEventListener("click",()=>{ if(ready){ jump(i); window.scrollTo({top:0,behavior:"smooth"}); } else window.open("https://www.youtube.com/watch?v="+V+"&t="+f[0]+"s","_blank"); });
+      const fb=document.createElement("button"); fb.className="fl"; fb.setAttribute("aria-label","Закладка на фрагменте «"+f[2]+"»"); fb.appendChild(icon("save"));
+      fb.addEventListener("click",ev=>{ ev.stopPropagation(); toggleRowFlag(i); });
+      const cm=document.createElement("div"); cm.className="fcm"; cm.hidden=true;
+      cm.addEventListener("click",ev=>{ ev.stopPropagation(); const n=noteFor(i); if(n) openNote(n); });
+      r.append(t,n,d,fb,cm); r.addEventListener("click",()=>{ if(ready){ jump(i); window.scrollTo({top:0,behavior:"smooth"}); } else window.open("https://www.youtube.com/watch?v="+V+"&t="+f[0]+"s","_blank"); });
+      r._fb=fb; r._cm=cm;
       sec.appendChild(r); rows.push(r); });
     if(ch[2]){ const det=document.createElement("details"); const su=document.createElement("summary"); su.textContent="Что пропущено"; const p=document.createElement("p"); p.textContent=ch[2]; det.append(su,p); sec.appendChild(det); }
     $("list").appendChild(sec);
   });
 
   // bookmarks
-  const NKEY="sp-notes-"+V; let notes=store.get(NKEY,[]);
+  // one bookmark per fragment (i>=0); moments outside fragments get i=-1
+  const NKEY="sp-notes-"+V;
+  const fragAt=t=>SEGS.findIndex(x=>t>=x.s-2 && t<x.e+1);
+  let notes=store.get(NKEY,[]).map(n=>({ i: n.i!=null ? n.i : fragAt(n.t), t:n.t, fragment:n.fragment, comment:n.comment||"" }));
+  const saveNotes=()=>{ notes.sort((a,b)=>a.t-b.t); store.set(NKEY,notes); };
+  const noteFor=i=>notes.find(n=>n.i===i && i>=0);
   function renderNotes(){
     $("saveCount").textContent=notes.length||"";
-    $("notes").hidden=!notes.length; $("notesList").innerHTML="";
-    notes.forEach(n=>{ const li=document.createElement("li"); li.textContent=fmt(n.t)+" — "+n.fragment; $("notesList").appendChild(li); });
+    $("notesCount").textContent=notes.length||"";
+    $("notesEmpty").hidden=!!notes.length; $("notesActs").hidden=!notes.length; $("notesList").replaceChildren();
+    notes.forEach(n=>{
+      const li=document.createElement("li"); li.className="nitem";
+      const h=document.createElement("div"); h.className="nh"; const b=document.createElement("b"); b.textContent=fmt(n.t); h.append(b, n.fragment);
+      const c=document.createElement("div"); c.className="nc"+(n.comment?"":" nc-empty"); c.textContent=n.comment||"Добавить комментарий";
+      const x=document.createElement("button"); x.className="nx"; x.textContent="Снять"; x.setAttribute("aria-label","Снять закладку "+fmt(n.t));
+      h.onclick=c.onclick=()=>openNote(n); x.onclick=()=>removeNote(n);
+      li.append(h,x,c); $("notesList").appendChild(li);
+    });
+    rows.forEach((r,i)=>{ const n=noteFor(i); r._fb.classList.toggle("on",!!n); r._fb.replaceChildren(icon(n?"saved":"save"));
+      r._cm.hidden=!(n&&n.comment); r._cm.textContent=n&&n.comment ? "✎ "+n.comment : ""; });
+    try{ updateSaveBtn(); }catch(e){}   // player state may not exist yet on first render
   }
+  function removeNote(n){ notes=notes.filter(x=>x!==n); saveNotes(); renderNotes(); toast("Закладка снята"); }
+  // comment sheet
+  let editing=null, resumeAfter=false;
+  function openNote(n){
+    editing=n; $("noteMeta").textContent=fmt(n.t)+" — "+n.fragment; $("noteText").value=n.comment||"";
+    resumeAfter=false; try{ if(ready && P.playing()){ P.pause(); resumeAfter=true; } }catch(e){}
+    $("noteSheet").hidden=false; setTimeout(()=>$("noteText").focus(),60);
+  }
+  function closeNote(save){
+    if(editing && save){ editing.comment=$("noteText").value.trim(); saveNotes(); renderNotes(); }
+    $("noteSheet").hidden=true; editing=null; $("noteText").blur();
+    if(resumeAfter){ resumeAfter=false; try{ P.play(); }catch(e){} }
+  }
+  $("noteSave").onclick=()=>{ closeNote(true); toast("Закладка сохранена"); };
+  $("noteClose").onclick=()=>closeNote(true);
+  $("noteDel").onclick=()=>{ if(editing){ const n=editing; closeNote(false); removeNote(n); } };
+  $("noteSheet").addEventListener("click",e=>{ if(e.target.id==="noteSheet") closeNote(true); });
+  function addNote(i,t){ const n={ i, t:Math.round(t), fragment: i>=0 ? SEGS[i].title : "полное видео", comment:"" }; notes.push(n); saveNotes(); renderNotes(); return n; }
+  function toggleRowFlag(i){ const n=noteFor(i); if(n){ removeNote(n); return; } openNote(addNote(i,SEGS[i].s)); }
   renderNotes();
   function notesText(){
-    return "Умный плеер — закладки\n"+DATA.t+"\nhttps://youtu.be/"+V+"\n\n"+notes.map(n=>"• "+fmt(n.t)+" — "+n.fragment).join("\n")+"\n\nСделай слайд по этим закладкам.";
+    return "Умный плеер — закладки\n"+DATA.t+"\nhttps://youtu.be/"+V+"\n\n"+notes.map(n=>"• "+fmt(n.t)+" — "+n.fragment+(n.comment?"\n  Мой комментарий: "+n.comment:"")).join("\n")+"\n\nСделай слайд по этим закладкам.";
   }
   async function shareNotes(){
     if(!notes.length){ toast("Закладок пока нет — нажмите жёлтую кнопку во время просмотра"); return; }
@@ -308,7 +489,6 @@ function start(){
   }
   $("shareBtn").onclick=shareNotes; $("shareTop").onclick=shareNotes;
   $("clearBtn").onclick=()=>{ notes=[]; store.set(NKEY,notes); renderNotes(); toast("Закладки удалены"); };
-  $("toList").onclick=()=>{ $("list").scrollIntoView({behavior:"smooth"}); };
 
   // ---- player
   const PAD_IN=0.8, FADE=0.9, CARD=1600;
@@ -330,7 +510,9 @@ function start(){
     $("chip").textContent = on ? (cur+1)+"/"+SEGS.length : "полное";
     $("ftitle").textContent = on ? SEGS[cur].title : "Без пропусков. Включите «Умный режим», чтобы вернуться";
     $("smart").setAttribute("aria-checked",on);
+    updateSaveBtn();
   }
+  function updateSaveBtn(){ const has = on && !!noteFor(cur); $("save").classList.toggle("on",has); setIcon($("save"),has?"saved":"save"); }
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function ramp(to,ms,my){ const from=P.vol(), n=10; for(let k=1;k<=n;k++){ if(my!==token) return; P.setVol(Math.round(from+(to-from)*k/n)); await wait(ms/n); } }
   async function transition(i,withCard){
@@ -354,10 +536,10 @@ function start(){
   $("smart").onclick=()=>{ if(on){ on=false; paint(); } else if(ready){ const t=P.time(); let j=SEGS.findIndex(x=>x.e>t); if(j<0) j=0; transition(j,false); } };
   $("save").onclick=()=>{
     if(!ready) return;
-    const t=Math.round(P.time());
-    notes.push({t, fragment: on ? SEGS[cur].title : "полное видео"}); store.set(NKEY,notes); renderNotes();
-    setIcon($("save"),"saved"); setTimeout(()=>setIcon($("save"),"save"),1500);
-    toast("Момент "+fmt(t)+" сохранён");
+    const t=P.time(); const i = on ? cur : fragAt(t);
+    const ex = i>=0 ? noteFor(i) : null;
+    if(ex){ openNote(ex); return; }                       // already flagged: edit the comment
+    const n=addNote(i,t); toast("Момент "+fmt(t)+" сохранён"); openNote(n);
   };
 
   let lastPlaying=null;
