@@ -125,6 +125,10 @@
   .cpy.cpy-all{width:38px;height:38px;border-radius:11px;color:#cfe0ff;background:rgba(76,141,255,.22);border:1px solid rgba(76,141,255,.55)}
   .cpy.cpy-all svg{width:18px;height:18px}
   .blkend{display:flex;justify-content:flex-end;margin-top:6px}
+  .backup{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  .backup .hint{margin:0 0 10px}
+  .backup-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .restore-ta{width:100%;min-height:110px;resize:vertical;font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}
   .brand{display:flex;align-items:center;gap:8px}
   .brand svg{width:26px;height:26px;flex:0 0 auto}
   .empty .brand svg{width:34px;height:34px}
@@ -173,17 +177,23 @@
   .addrow input{flex:1;min-width:0;font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
   .addrow input:focus{outline:2px solid var(--accent);outline-offset:1px}
   .hint{font-size:12px;color:var(--muted);margin:0 0 12px}
-  .vitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--bg);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+  .vitem{display:grid;grid-template-columns:96px minmax(0,1fr) 36px;gap:10px;align-items:start;background:var(--bg);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}
   .vitem.cur{outline:1px solid var(--accent)}
-  .vitem .vt{font-size:15px;font-weight:600;line-height:1.3}
-  .vitem .vm{grid-column:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .vitem .st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
-  .st.new{background:rgba(76,141,255,.18);color:#a9c7ff}
+  .vthumb{width:96px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--panel2);display:grid;place-items:center;color:var(--muted)}
+  .vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .vthumb svg{width:22px;height:22px}
+  .vbody{min-width:0;display:grid;gap:4px}
+  .vitem .vt{font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vitem .vm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .vitem .st{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap}
   .st.go{background:rgba(255,211,107,.16);color:var(--gold)}
   .st.done{background:rgba(79,194,140,.16);color:#7fd8ae}
-  .vbar{grid-column:1 / -1;height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+  .vbar{height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-top:2px}
   .vbar i{display:block;height:100%;background:var(--accent)}
-  .vdel{grid-row:1 / span 2;grid-column:2;align-self:start;color:var(--muted);font-size:13px;padding:4px 6px}
+  .vdel{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);align-self:center}
+  .vdel svg{width:19px;height:19px}
+  .vdel:active{background:rgba(255,255,255,.08)}
+  .vdel.armed{color:#fff;background:#c4553a}
   .filters{display:flex;gap:6px;margin:4px 0 6px}
   .filters button{font-size:13px;padding:6px 10px;border-radius:999px;background:var(--bg);color:var(--muted)}
   .filters button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -273,7 +283,23 @@
 <template id="libTpl">
   <div class="filters"><button data-f="all" aria-pressed="true">Все</button><button data-f="new">Новые</button><button data-f="go">Начатые</button><button data-f="done">Просмотренные</button></div>
   <div data-items></div>
+  <div class="backup">
+    <p class="hint">Список хранится только в этом приложении на этом устройстве. Сохраните резервную копию, например в Заметки, чтобы не потерять видео и закладки.</p>
+    <div class="backup-btns"><button class="btn btn-secondary" data-backup>Резервная копия</button><button class="btn btn-secondary" data-restore>Восстановить</button></div>
+  </div>
 </template>
+
+<div id="restoreSheet" class="sheet" hidden>
+  <div class="sheet-in addsheet" role="dialog" aria-label="Восстановить из резервной копии">
+    <div class="sheet-head"><h2>Восстановить</h2><button class="pillbtn" data-close>Закрыть</button></div>
+    <p>Скопируйте текст резервной копии целиком (из Заметок или другого места) и вставьте его сюда. Видео и закладки добавятся к текущему списку, ничего не удалится.</p>
+    <textarea id="restoreText" class="restore-ta" placeholder="Smart Player — резервная копия…" aria-label="Текст резервной копии"></textarea>
+    <div class="stack">
+      <button class="btn btn-primary btn-wide" id="restorePaste">Вставить из буфера и восстановить</button>
+      <button class="btn btn-secondary btn-wide" id="restoreGo">Восстановить из поля</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -294,7 +320,8 @@ const ICON = {
   spark:"M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4z",
   doc:"M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 12h8v2H8zm0 4h8v2H8z",
   copy:"M8 3h9a2 2 0 0 1 2 2v11h-2V5H8V3zM5 7h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h9V9H5z",
-  check:"M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"
+  check:"M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
+  trash:"M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 9zm3.5 2v9h1.6v-9H9.5zm3.4 0v9h1.6v-9h-1.6z"
 };
 function icon(name){ const s=document.createElementNS(NS,"svg"); s.setAttribute("viewBox","0 0 24 24");
   const p=document.createElementNS(NS,"path"); p.setAttribute("d",ICON[name]); p.setAttribute("fill","currentColor"); s.appendChild(p); return s; }
@@ -353,25 +380,73 @@ function renderLib(target){
     if(!items.length){ const p=document.createElement("p"); p.className="hint"; p.textContent= filter==="all" ? "Пока пусто. Нажмите «Добавить» и вставьте ссылку от Claude." : "Здесь пока ничего нет."; list.appendChild(p); return; }
     items.forEach(x=>{
       const it=document.createElement("div"); it.className="vitem"+(DATA&&DATA.v===x.v?" cur":"");
+      // thumbnail from YouTube (same picture as the video cover)
+      const th=document.createElement("div"); th.className="vthumb";
+      const img=document.createElement("img"); img.alt=""; img.loading="lazy"; img.src="https://i.ytimg.com/vi/"+encodeURIComponent(x.v)+"/mqdefault.jpg";
+      img.onerror=()=>{ img.remove(); th.classList.add("noimg"); th.appendChild(icon("play")); };
+      th.appendChild(img);
+      const body=document.createElement("div"); body.className="vbody";
       const t=document.createElement("div"); t.className="vt"; t.textContent=x.t;
-      const [cls,label]=status(x); const st=document.createElement("span"); st.className="st "+cls; st.textContent=label;
-      const m=document.createElement("div"); m.className="vm"; m.textContent=x.len+" вместо "+x.full+" · "+new Date(x.added).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+      const [cls,label]=status(x);
+      const m=document.createElement("div"); m.className="vm"; m.textContent=x.len+" из "+x.full+" · "+new Date(x.added).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+      if(cls!=="new"){ const st=document.createElement("span"); st.className="st "+cls; st.textContent=label; m.prepend(st); }
       const bar=document.createElement("div"); bar.className="vbar"; const bi=document.createElement("i"); bi.style.width=(x.done?100:Math.round(x.progress*100))+"%"; bar.appendChild(bi);
-      const del=document.createElement("button"); del.className="vdel"; del.textContent="Удалить"; del.setAttribute("aria-label","Удалить «"+x.t+"» из списка");
-      del.onclick=ev=>{ ev.stopPropagation(); setLib(getLib().filter(y=>y.v!==x.v)); draw(); toast("Удалено из списка"); };
-      const right=document.createElement("div"); right.style.cssText="grid-column:2;grid-row:1;display:flex;gap:6px;align-items:center"; right.append(st,del);
-      it.append(t,right,m,bar);
+      body.append(t,m,bar);
+      const del=document.createElement("button"); del.className="vdel"; del.setAttribute("aria-label","Удалить «"+x.t+"» из списка"); del.appendChild(icon("trash"));
+      let armed=0;
+      del.onclick=ev=>{ ev.stopPropagation();
+        if(Date.now()-armed<3000){ setLib(getLib().filter(y=>y.v!==x.v)); draw(); toast("Удалено из списка"); return; }
+        armed=Date.now(); del.classList.add("armed"); toast("Нажмите корзину ещё раз, чтобы удалить");
+        setTimeout(()=>del.classList.remove("armed"),3000); };
+      it.append(th,body,del);
       it.onclick=()=>{ if(DATA&&DATA.v===x.v){ $("sheet").hidden=true; return; } location.hash=x.hash; };
       list.appendChild(it);
     });
   }
   draw();
+  target.querySelector("[data-backup]").onclick=makeBackup;
+  target.querySelector("[data-restore]").onclick=()=>{ $("restoreText").value=""; $("restoreSheet").hidden=false; };
 }
+// ---- backup / restore (library + bookmarks of every video)
+const b64url=bytes=>{ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+async function deflate(str){ const st=new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream("deflate-raw")); return new Uint8Array(await new Response(st).arrayBuffer()); }
+async function inflate(bytes){ const st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")); return await new Response(st).text(); }
+async function makeBackup(){
+  const lib=getLib(); if(!lib.length){ toast("Список пуст — сохранять пока нечего"); return; }
+  const notes={}; lib.forEach(x=>{ const n=store.get("sp-notes-"+x.v,null); if(n&&n.length) notes[x.v]=n; });
+  const nCount=Object.values(notes).reduce((a,n)=>a+n.length,0);
+  const code=b64url(await deflate(JSON.stringify({ver:1,lib,notes})));
+  const date=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+  const text="Smart Player — резервная копия от "+date+"\nВидео: "+lib.length+", закладок: "+nCount+"\n"+lib.map(x=>"• "+x.t).join("\n")+"\n\nНе изменяйте строку ниже — по ней плеер всё восстановит:\nSPBACKUP:"+code;
+  if(navigator.share){ try{ await navigator.share({title:"Smart Player — резервная копия",text}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  try{ await navigator.clipboard.writeText(text); toast("Резервная копия скопирована — вставьте её в Заметки"); }catch(e){ toast("Не удалось скопировать"); }
+}
+async function restoreFrom(raw){
+  const m=(raw||"").match(/SPBACKUP:([A-Za-z0-9_-]+)/);
+  if(!m){ toast("Не нашёл резервную копию в тексте — скопируйте её целиком"); return false; }
+  let data; try{ data=JSON.parse(await inflate(b64bytes(m[1]))); }catch(e){ toast("Резервная копия повреждена"); return false; }
+  const cur=getLib(); let added=0, notesAdded=0;
+  (data.lib||[]).forEach(x=>{ const ex=cur.find(y=>y.v===x.v);
+    if(!ex){ cur.push(x); added++; } else { ex.progress=Math.max(ex.progress||0,x.progress||0); ex.done=ex.done||x.done; if(!ex.hash||ex.hash.length<x.hash.length) ex.hash=x.hash; } });
+  setLib(cur);
+  Object.entries(data.notes||{}).forEach(([v,ns])=>{ const have=store.get("sp-notes-"+v,[]);
+    ns.forEach(n=>{ const same=have.find(h=>(h.i!=null&&h.i>=0&&h.i===n.i)||(h.t===n.t)); if(!same){ have.push(n); notesAdded++; } else if(!same.comment && n.comment) same.comment=n.comment; });
+    have.sort((a,b)=>a.t-b.t); store.set("sp-notes-"+v,have); });
+  $("restoreSheet").hidden=true;
+  toast("Восстановлено: видео "+added+", закладок "+notesAdded);
+  setTimeout(()=>location.reload(),900); return true;
+}
+$("restoreGo").onclick=()=>restoreFrom($("restoreText").value);
+$("restorePaste").onclick=async()=>{ try{ const t=await navigator.clipboard.readText(); $("restoreText").value=t; restoreFrom(t); }catch(e){ toast("Нет доступа к буферу — вставьте текст в поле вручную"); $("restoreText").focus(); } };
+$("restoreSheet").addEventListener("click",e=>{ if(e.target.id==="restoreSheet") $("restoreSheet").hidden=true; });
+$("restoreSheet").querySelector("[data-close]").onclick=()=>$("restoreSheet").hidden=true;
 $("sheetClose").onclick=()=>$("sheet").hidden=true;
 $("sheet").addEventListener("click",e=>{ if(e.target.id==="sheet") $("sheet").hidden=true; });
 // add-video sheet
 async function addFrom(raw){
-  raw=(raw||"").trim(); const i=raw.indexOf("#");
+  raw=(raw||"").trim();
+  if(raw.includes("SPBACKUP:")){ $("addSheet").hidden=true; return restoreFrom(raw); }   // a backup pasted into "Add" also works
+  const i=raw.indexOf("#");
   if(i<0){ toast(raw.includes("youtu") ? "Это ссылка на YouTube. Сначала отправьте её Claude — он пришлёт ссылку на сжатую версию" : "В ссылке нет данных видео — скопируйте её целиком"); return false; }
   const h=raw.slice(i); const data=await decodeHash(h); if(!data){ toast("Не получилось прочитать ссылку"); return false; }
   upsert(entryFrom(data,h)); $("addSheet").hidden=true; toast("Добавлено: "+data.t.slice(0,40));
